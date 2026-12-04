@@ -94,13 +94,15 @@ def part_two_v2(text: str) -> int:
     side_length = text.index("\n")
     forest_line = text.replace("\n", "")
 
-    count = 0
+    trees: set[int] = set()
     for index, char in enumerate(forest_line):
-        if char != "#":
-            continue
+        if char == "#":
+            trees.add(index)
 
-        x = index % side_length
-        y = index // side_length
+    count = 0
+    for tree in list(trees):
+        x = tree % side_length
+        y = tree // side_length
         gap_x = side_length - x
         gap_y = side_length - y
 
@@ -112,36 +114,32 @@ def part_two_v2(text: str) -> int:
             target_length = gap_x
 
         for distance in range(1, target_length):
-            gap = side_length - distance
-
             for y_offset in range(distance):
                 x_offset = distance - y_offset
-                if y >= gap:
+                if y + distance >= side_length:
                     continue
 
                 if (
-                    x - y_offset >= gap or
-                    x - y_offset < 0
+                    x + x_offset >= side_length or
+                    x + x_offset < distance
                 ):
                     continue
 
-                forward_down_rotation = (y_offset * side_length) + x_offset
-                backward_down_rotation = (x_offset * side_length) - y_offset
-                forward_backward_down_rotation = forward_down_rotation + backward_down_rotation
+                right_down_rotation = (y_offset * side_length) + x_offset
+                left_down_rotation = (x_offset * side_length) - y_offset
+                left_right_down_rotation = left_down_rotation + right_down_rotation
 
-                corner_one = index + forward_down_rotation
-                corner_two = index + backward_down_rotation
-                corner_three = index + forward_backward_down_rotation
+                corner_one = tree + right_down_rotation
+                corner_two = tree + left_down_rotation
+                corner_three = tree + left_right_down_rotation
 
-                if (
-                    forest_line[corner_one] == "#" and
-                    forest_line[corner_two] == "#" and
-                    forest_line[corner_three] == "#"
-                ):
+                if len({corner_one, corner_two, corner_three} & trees) == 3:
                     count += 1
 
+        trees.remove(tree)
     return count
 
 
 if __name__ == "__main__":
-    cProfile.run("main()")
+    # main()
+    cProfile.run("main()", sort="cumtime")
