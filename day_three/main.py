@@ -36,10 +36,46 @@ def part_two(forest: list[str]) -> int:
         return -1
 
     count = 0
-    for left_top in range(side_length):
-        for left_side in range(side_length):
-            if forest[left_top][left_side] != "#":
+    for start_row in range(side_length):
+        for start_col in range(side_length):
+            if forest[start_row][start_col] != "#":
                 continue
+
+            for distance in range(1, side_length):
+                for y_offset in range(distance):
+                    x_offset = distance - y_offset
+                    if (
+                        0 > start_row + y_offset or
+                        start_row + y_offset >= side_length or
+                        0 > start_col + x_offset or
+                        start_col + x_offset >= side_length or
+                        forest[start_row + y_offset][start_col + x_offset] != "#"
+                    ):
+                        continue
+
+                    if (
+                        0 > start_row + x_offset or
+                        start_row + x_offset >= side_length or
+                        0 > start_col - y_offset or
+                        start_col - y_offset >= side_length or
+                        forest[start_row + x_offset][start_col - y_offset] != "#"
+                    ):
+                        continue
+
+                    if (
+                        0 > start_row + x_offset or
+                        start_row + x_offset + y_offset >= side_length or
+                        0 > start_col + x_offset or
+                        start_col + x_offset - y_offset >= side_length or
+                        forest[start_row + x_offset + y_offset][start_col +
+                                                          x_offset - y_offset] != "#"
+                    ):
+                        continue
+
+                    count += 1
+
+                    x_offset -= 1
+                    y_offset += 1
 
     return count
 
