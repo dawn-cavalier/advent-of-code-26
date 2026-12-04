@@ -133,7 +133,7 @@ def part_two_v2(text: str) -> int:
                 corner_two = tree + left_down_rotation
                 corner_three = tree + left_right_down_rotation
 
-                if len({corner_one, corner_two, corner_three} & trees) == 3:
+                if {corner_one, corner_two, corner_three} & trees == {corner_one, corner_two, corner_three}:
                     count += 1
 
         trees.remove(tree)
