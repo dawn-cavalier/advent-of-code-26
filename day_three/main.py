@@ -1,4 +1,4 @@
-import time
+import cProfile
 
 
 def main():
@@ -8,11 +8,8 @@ def main():
     forest = text.split("\n")
     # square_count = part_one(forest)
     # square_count = part_two(forest)
-    t0 = time.time()
     square_count = part_two_v2(text)
-    t1 = time.time()
     print(square_count)
-    print(t1 - t0)
 
 
 def part_one(forest: list[str]) -> int:
@@ -104,15 +101,26 @@ def part_two_v2(text: str) -> int:
 
         x = index % side_length
         y = index // side_length
+        gap_x = side_length - x
+        gap_y = side_length - y
 
-        for distance in range(1, side_length):
+        if gap_x == 1 or gap_y == 1:
+            continue
+
+        target_length = gap_y
+        if gap_x > gap_y:
+            target_length = gap_x
+
+        for distance in range(1, target_length):
+            gap = side_length - distance
+
             for y_offset in range(distance):
                 x_offset = distance - y_offset
-                if distance + y >= side_length:
+                if y >= gap:
                     continue
 
                 if (
-                    x + x_offset >= side_length or
+                    x - y_offset >= gap or
                     x - y_offset < 0
                 ):
                     continue
@@ -122,21 +130,18 @@ def part_two_v2(text: str) -> int:
                 forward_backward_down_rotation = forward_down_rotation + backward_down_rotation
 
                 corner_one = index + forward_down_rotation
-                corner_two = index + forward_backward_down_rotation
-                corner_three = index + backward_down_rotation
-                points = [corner_one, corner_three, corner_two]
-                points.sort()
+                corner_two = index + backward_down_rotation
+                corner_three = index + forward_backward_down_rotation
 
-                is_valid = True
-                for point in points:
-                    if forest_line[point] != "#":
-                        is_valid = False
-                        break
-
-                count += int(is_valid)
+                if (
+                    forest_line[corner_one] == "#" and
+                    forest_line[corner_two] == "#" and
+                    forest_line[corner_three] == "#"
+                ):
+                    count += 1
 
     return count
 
 
 if __name__ == "__main__":
-    main()
+    cProfile.run("main()")
