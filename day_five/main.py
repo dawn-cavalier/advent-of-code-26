@@ -26,6 +26,7 @@ def main():
     instructions: list[Instruction] = []
     offset = 0
     while True:
+        # TODO: Make regex?
         open_index = text.find("[", offset)
         close_index = text.find("]", offset)
         offset = close_index + 1
@@ -34,9 +35,49 @@ def main():
         instruction = text[open_index+1:close_index]
         instructions.append(get_instruction(instruction))
 
-    for instruction in instructions:
-        print(instruction)
-    return
+    print(part_one(instructions))
+
+
+def part_one(instructions: list[Instruction]) -> int:
+    result = {0}
+    for value in list(result):
+        for instruction in instructions:
+            result.add(process_instruction(value, instruction))
+
+    for value in list(result):
+        for instruction in instructions:
+            result.add(process_instruction(value, instruction))
+
+    for value in list(result):
+        for instruction in instructions:
+            result.add(process_instruction(value, instruction))
+
+    return sum(result)
+
+
+def process_instruction(num: int, instruction: Instruction) -> int:
+    match instruction.command:
+        case Command.APPEND:
+            if num == 0:
+                return instruction.a
+            return num*10 + instruction.a
+        case Command.MULTIPLY:
+            return num * instruction.a
+        case Command.DIVIDE:
+            return num // instruction.a
+        case Command.REPLACE:
+            str_num = str(num)
+            str_num = str_num.replace(str(instruction.a), str(instruction.b))
+            return int(str_num)
+        case Command.OCTAL:
+            str_num = oct(num)
+            str_num = str_num[2:]
+            return int(str_num)
+        case Command.BACKSPACE:
+            return num // 10
+        case _:
+            raise ValueError(f"Unhandled command: {instruction.command.name}")
+    return 0
 
 
 def get_instruction(instruction: str) -> Instruction:
@@ -50,24 +91,21 @@ def get_instruction(instruction: str) -> Instruction:
 
     result = re.search(r"^(?P<A>[0-9])$", instruction)
     if result:
-        return Instruction(Command.APPEND, a=result.group(1))
+        return Instruction(Command.APPEND, a=int(result.group(1)))
 
     result = re.search(r"^\*(?P<A>[0-9])$", instruction)
     if result:
-        return Instruction(Command.MULTIPLY, a=result.group(1))
+        return Instruction(Command.MULTIPLY, a=int(result.group(1)))
 
     result = re.search(r"^\/(?P<A>[0-9])$", instruction)
     if result:
-        return Instruction(Command.DIVIDE, a=result.group(1))
+        return Instruction(Command.DIVIDE, a=int(result.group(1)))
 
     result = re.search(r"^(?P<A>[0-9])->(?P<B>[0-9])$", instruction)
     if result:
-        return Instruction(Command.REPLACE, a=result.group(1), b=result.group(2))
+        return Instruction(Command.REPLACE, a=int(result.group(1)), b=int(result.group(2)))
 
     raise ValueError(f"Invalid instruction {instruction}!")
-
-def part_one(instructions: list[Instruction]):
-    return
 
 
 if __name__ == "__main__":
