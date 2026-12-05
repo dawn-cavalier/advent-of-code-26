@@ -1,11 +1,10 @@
-from pathlib import Path
-
+import cProfile
 
 def main():
     with open("day_four/input", encoding="utf-8") as f:
         text = f.read()
-        # part_one(text)
-        part_two(text)
+    part_one(text)
+    part_two(text)
 
 
 def part_one(barcodes: str):
@@ -36,12 +35,11 @@ def part_one(barcodes: str):
                     instruction,
                     barcode[index:index+instruction_length]
                 )
-
+                if len(instruction) == 0:
+                    break
                 index += instruction_length
 
             if len(instruction) > 0:
-                # with open("day_four/output", "a") as file:
-                #     file.write(f"[{barcode}]: {instruction}\n")
                 cost += len(instruction)
                 break
 
@@ -66,16 +64,17 @@ def part_two(barcodes: str):
                 instruction,
                 barcode[index:index+instruction_length]
             )
+            if len(instruction) == 0:
+                break
 
             index += instruction_length
 
         if len(instruction) > 0:
-            # with open("day_four/output", "a") as file:
-            #     file.write(f"[{barcode}]: {instruction}\n")
             cost += len(instruction)
             break
 
     print(cost)
+    print(barcode_length)
 
 
 def string_collapse(str1: str, str2: str) -> str:
@@ -134,4 +133,5 @@ def barcode_compare(barcode1: str, barcode2: str) -> bool:
 
 
 if __name__ == "__main__":
-    main()
+    # main()
+    cProfile.run("main()", sort="cumtime")
