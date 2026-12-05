@@ -36,6 +36,7 @@ def main():
         instructions.append(get_instruction(instruction))
 
     print(part_one(instructions))
+    print(part_two(instructions))
 
 
 def part_one(instructions: list[Instruction]) -> int:
@@ -55,14 +56,31 @@ def part_one(instructions: list[Instruction]) -> int:
     return sum(result)
 
 
+def part_two(instructions: list[Instruction]) -> int:
+    result = {0}
+    last_len = -1
+    while len(result) != last_len:
+        last_len = len(result)
+        for value in list(result):
+            for instruction in instructions:
+                result.add(process_instruction(value, instruction))
+    return sum(result)
+
+
 def process_instruction(num: int, instruction: Instruction) -> int:
     match instruction.command:
         case Command.APPEND:
             if num == 0:
                 return instruction.a
-            return num*10 + instruction.a
+            result = num*10 + instruction.a
+            if result > 9999:
+                return num
+            return result
         case Command.MULTIPLY:
-            return num * instruction.a
+            result = num * instruction.a
+            if result > 9999:
+                return num
+            return result
         case Command.DIVIDE:
             return num // instruction.a
         case Command.REPLACE:
@@ -72,6 +90,9 @@ def process_instruction(num: int, instruction: Instruction) -> int:
         case Command.OCTAL:
             str_num = oct(num)
             str_num = str_num[2:]
+            result = int(str_num)
+            if result > 9999:
+                return num
             return int(str_num)
         case Command.BACKSPACE:
             return num // 10
