@@ -36,34 +36,46 @@ def main():
         instructions.append(get_instruction(instruction))
 
     print(part_one(instructions))
-    print(part_two(instructions))
+    # print(part_two(instructions))
 
 
 def part_one(instructions: list[Instruction]) -> int:
     result = {0}
-    for value in list(result):
-        for instruction in instructions:
-            result.add(process_instruction(value, instruction))
+    last_result = {0}
+    for _ in range(3):
+        new_result: set[int] = set()
 
-    for value in list(result):
-        for instruction in instructions:
-            result.add(process_instruction(value, instruction))
+        for value in list(last_result):
+            for instruction in instructions:
+                new_value = process_instruction(value, instruction)
+                if new_value in new_result or new_value in result:
+                    continue
+                new_result.add(new_value)
 
-    for value in list(result):
-        for instruction in instructions:
-            result.add(process_instruction(value, instruction))
+        last_result = new_result
+        result = result.union(new_result)
 
     return sum(result)
 
 
 def part_two(instructions: list[Instruction]) -> int:
     result = {0}
-    last_len = -1
-    while len(result) != last_len:
-        last_len = len(result)
-        for value in list(result):
+    last_result = {0}
+    while True:
+        new_result: set[int] = set()
+
+        for value in list(last_result):
             for instruction in instructions:
-                result.add(process_instruction(value, instruction))
+                new_value = process_instruction(value, instruction)
+                if new_value in new_result or new_value in result:
+                    continue
+                new_result.add(new_value)
+
+        if len(new_result) == 0:
+            break
+        last_result = new_result
+        result = result.union(new_result)
+
     return sum(result)
 
 
