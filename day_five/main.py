@@ -36,7 +36,7 @@ def main():
         instructions.append(get_instruction(instruction))
 
     print(part_one(instructions))
-    # print(part_two(instructions))
+    print(part_two(instructions))
 
 
 def part_one(instructions: list[Instruction]) -> int:
