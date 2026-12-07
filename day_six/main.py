@@ -49,11 +49,64 @@ def part_one(puzzle_pieces: dict[int, set[int]]) -> int:
     return piece
 
 
-def part_two(puzzle_pieces: dict[int, set[int]]) -> list[int]:
-    side_length = int(sqrt(len(puzzle_pieces)))
+def part_two(puzzle_pieces: dict[int, set[int]]) -> list[int] | None:
     coordinate_dict = build_puzzle(puzzle_pieces)
 
-    return [-1, -1]
+    target_coordinates = [
+        (47, 30),
+        (29, 59),
+        (56, 35)
+    ]
+    current_coordinates: list[tuple[int, int]] = []
+    for i in (1, 2, 3):
+        current_coordinates.append(coordinate_dict[i])
+
+    for rotation in range(1, 5):
+        rotated_coordinates: list[tuple[int, int]] = []
+        for coordinate in current_coordinates:
+            new_x, new_y = coordinate
+            for _ in range(rotation):
+                new_x, new_y = (-new_y, new_x)
+
+            rotated_coordinates.append((new_x, new_y))
+
+        if is_shifted_verions(rotated_coordinates, target_coordinates):
+            rotated_x, rotated_y = rotated_coordinates[0]
+            target_x, target_y = target_coordinates[0]
+            x_offset = target_x - rotated_x
+            y_offset = target_y - rotated_y
+
+            original_x, original_y = coordinate_dict[2026]
+            for _ in range(rotation):
+                original_x, original_y = (-original_y, original_x)
+
+            original_x += x_offset
+            original_y += y_offset
+            return [original_x, original_y]
+
+    return None
+
+
+def is_shifted_verions(original: list[tuple[int, int]], new: list[tuple[int, int]]):
+    assert len(original) == len(new), "Lengths do not match!"
+    x_diff = None
+    y_diff = None
+    for i, original_coords in enumerate(original):
+        x_original, y_original = original_coords
+        x_new, y_new = new[i]
+        if x_diff is None:
+            x_diff = x_original - x_new
+        else:
+            if x_diff != x_original - x_new:
+                return False
+
+        if y_diff is None:
+            y_diff = y_original - y_new
+        else:
+            if y_diff != y_original - y_new:
+                return False
+
+    return True
 
 
 def build_puzzle(puzzle_pieces: dict[int, set[int]]):
