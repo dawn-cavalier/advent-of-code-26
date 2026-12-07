@@ -7,8 +7,9 @@ def main():
     with open("day_six/input", encoding="utf-8") as f:
         text = f.read()
 
-    connections: dict[int, set[int]] = build_connections_dict(text)
-    print(part_one(connections))
+    puzzle_pieces: dict[int, set[int]] = build_connections_dict(text)
+    print(part_one(puzzle_pieces))
+    print(part_two(puzzle_pieces))
 
 
 def part_one(puzzle_pieces: dict[int, set[int]]) -> int:
@@ -46,6 +47,66 @@ def part_one(puzzle_pieces: dict[int, set[int]]) -> int:
             break
 
     return piece
+
+
+def part_two(puzzle_pieces: dict[int, set[int]]) -> list[int]:
+    side_length = int(sqrt(len(puzzle_pieces)))
+    coordinate_dict = build_puzzle(puzzle_pieces)
+
+    return [-1, -1]
+
+
+def build_puzzle(puzzle_pieces: dict[int, set[int]]):
+    corner_piece, corner_connectors = next(
+        (piece, connectors)
+        for piece, connectors
+        in puzzle_pieces.items()
+        if len(connectors) == 2
+    )
+    coordinate_dict = {
+        corner_piece: (0, 0)
+    }
+    unchecked_squares: list[int] = []
+
+    right = corner_connectors.pop()
+    coordinate_dict[right] = (1, 0)
+    unchecked_squares += list(puzzle_pieces[right])
+
+    down = corner_connectors.pop()
+    coordinate_dict[down] = (0, 1)
+    unchecked_squares += list(puzzle_pieces[down])
+
+    while len(unchecked_squares) > 0:
+        piece = unchecked_squares.pop(0)
+        if piece in coordinate_dict:
+            continue
+
+        neighbors = puzzle_pieces[piece]
+        unchecked_squares += list(neighbors)
+
+        neighbor_coordinates: list[tuple[int, int]] = []
+        for neighbor in neighbors:
+            if neighbor not in coordinate_dict:
+                continue
+            neighbor_coordinate = coordinate_dict[neighbor]
+            neighbor_coordinates += [neighbor_coordinate]
+
+        if len(neighbor_coordinates) == 1:
+            x, y = neighbor_coordinates[0]
+            if x > y:
+                coordinate_dict[piece] = (x + 1, y)
+            else:
+                coordinate_dict[piece] = (x, y + 1)
+            continue
+
+        max_x = 0
+        max_y = 0
+        for x, y in neighbor_coordinates:
+            max_x = max(x, max_x)
+            max_y = max(y, max_y)
+
+        coordinate_dict[piece] = (max_x, max_y)
+    return coordinate_dict
 
 
 def get_shared_neighbor(
