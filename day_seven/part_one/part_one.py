@@ -24,13 +24,24 @@ def main():
     with open("day_seven/input", encoding="utf-8") as f:
         text = f.read()
 
-    hat_map = create_map(text)
-    for point, directions in hat_map.items():
-        print(point)
-        for direction in directions:
-            print(direction)
-    # print(part_one(hat_map))
+    hat_map = _create_map(text)
+    print(part_one(hat_map))
     print(part_two(hat_map))
+    _file_search()
+
+
+def _file_search():
+    with open("day_seven/part_one/test.txt", encoding="utf-8") as f:
+        instructions = f.read()
+
+    unsure_instructions = set(re.findall(r"'([A-Z]+)'", instructions))
+
+    with open("day_seven/part_one/found.txt", encoding="utf-8") as f:
+        found = f.read()
+
+    found_points = set(re.findall(r"'([A-Z]+)'", found))
+
+    print(unsure_instructions & found_points)
 
 
 def part_one(shovel_map: dict[str, MapDirection]):
@@ -75,13 +86,13 @@ def part_one(shovel_map: dict[str, MapDirection]):
     return position_map["SHOVEL"]
 
 
-def part_two(shovel_map: dict[str, list[MapDirection]]):
+def part_two(hat_map: dict[str, list[MapDirection]]):
     position_map: dict[str, tuple[int, int]] = {}
     while True:
-        with open("day_seven/test.txt", "w", encoding="utf-8") as f:
+        with open("day_seven/part_one/test.txt", "w", encoding="utf-8") as f:
             f.write("")
         is_stable = True
-        for point, directions in shovel_map.items():
+        for point, directions in hat_map.items():
             for direction in directions:
                 point_a = direction.point_a
                 point_b = direction.point_b
@@ -91,7 +102,7 @@ def part_two(shovel_map: dict[str, list[MapDirection]]):
                     (point_b is None or point_b in position_map)
                 ):
                     continue
-                with open("day_seven/test.txt", "a", encoding="utf-8") as f:
+                with open("day_seven/part_one/test.txt", "a", encoding="utf-8") as f:
                     f.write(f"('{point}', {direction})\n")
 
                 match direction.direction:
@@ -106,6 +117,14 @@ def part_two(shovel_map: dict[str, list[MapDirection]]):
                                 position_map[relative_point][0] +
                                 direction.x,
                                 position_map[relative_point][1] +
+                                direction.y,
+                            )
+                            is_stable = False
+                        if point in position_map:
+                            position_map[relative_point] = (
+                                position_map[point][0] -
+                                direction.x,
+                                position_map[point][1] -
                                 direction.y,
                             )
                             is_stable = False
@@ -124,6 +143,32 @@ def part_two(shovel_map: dict[str, list[MapDirection]]):
                                     position_map[point_a][1] +
                                     position_map[point_b][1]
                                 ) // 2,
+                            )
+                            is_stable = False
+
+                        if point in position_map and point_a in position_map:
+                            position_map[point_b] = (
+                                (
+                                    2*position_map[point][0] -
+                                    position_map[point_a][0]
+                                ),
+                                (
+                                    2*position_map[point][1] -
+                                    position_map[point_a][1]
+                                ),
+                            )
+                            is_stable = False
+
+                        if point in position_map and point_b in position_map:
+                            position_map[point_a] = (
+                                (
+                                    2*position_map[point][0] -
+                                    position_map[point_b][0]
+                                ),
+                                (
+                                    2*position_map[point][1] -
+                                    position_map[point_b][1]
+                                ),
                             )
                             is_stable = False
 
@@ -148,14 +193,16 @@ def part_two(shovel_map: dict[str, list[MapDirection]]):
         if "X" in position_map or is_stable:
             break
 
-    with open("day_seven/found.txt", "w", encoding="utf-8") as f:
+    with open("day_seven/part_one/found.txt", "w", encoding="utf-8") as f:
         for point in position_map.items():
             f.write(f"{point}\n")
 
-    return position_map["X"]
+    if "X" in position_map:
+        return position_map["X"]
+    return None
 
 
-def create_map(instructions: str) -> dict[str, set[MapDirection]]:
+def _create_map(instructions: str) -> dict[str, set[MapDirection]]:
     hat_map: defaultdict[str, set[MapDirection]] = defaultdict(set)
     for instruction in instructions.split('\n'):
         result = re.match(
@@ -217,7 +264,7 @@ def create_map(instructions: str) -> dict[str, set[MapDirection]]:
         new_count = 0
         for directions in hat_map.values():
             new_count += len(directions)
-        new_shovel_map = find_similiar_points(hat_map)
+        new_shovel_map = _find_similiar_points(hat_map)
 
         for point, map_directions in dict(new_shovel_map).items():
             for map_direction in map_directions:
@@ -226,7 +273,9 @@ def create_map(instructions: str) -> dict[str, set[MapDirection]]:
     return hat_map
 
 
-def find_similiar_points(hat_map: dict[str, set[MapDirection]]) -> dict[str, set[MapDirection]]:
+def _find_similiar_points(hat_map: dict[str, set[MapDirection]]) -> dict[str, set[MapDirection]]:
+    same_as: defaultdict[str, set[str]] = defaultdict(set)
+
     new_hat_map: defaultdict[str, set[MapDirection]] = defaultdict(set)
     # Points have same directions
     for point_a, map_directions_a in hat_map.items():
@@ -237,6 +286,8 @@ def find_similiar_points(hat_map: dict[str, set[MapDirection]]) -> dict[str, set
                 for map_direction_b in map_directions_b:
                     if map_direction_a != map_direction_b:
                         continue
+                    same_as[point_a].add(point_b)
+                    same_as[point_b].add(point_a)
                     new_hat_map[point_a] = hat_map[point_a] | hat_map[point_b]
                     new_hat_map[point_b] = hat_map[point_a] | hat_map[point_b]
 
@@ -254,16 +305,53 @@ def find_similiar_points(hat_map: dict[str, set[MapDirection]]) -> dict[str, set
                     new_hat_map[direction_a.point_b] = (
                         hat_map[direction_a.point_b] | hat_map[direction_b.point_b]
                     )
+                    same_as[direction_a.point_b].add(direction_b.point_b)
+
                     new_hat_map[direction_b.point_b] = (
                         hat_map[direction_a.point_b] | hat_map[direction_b.point_b]
                     )
+                    same_as[direction_b.point_b].add(direction_a.point_b)
 
                 if direction_a.point_b == direction_b.point_b:
                     new_hat_map[direction_a.point_a] = (
                         hat_map[direction_a.point_a] | hat_map[direction_b.point_a]
                     )
+                    same_as[direction_a.point_a].add(direction_b.point_a)
+
                     new_hat_map[direction_b.point_a] = (
                         hat_map[direction_a.point_a] | hat_map[direction_b.point_a]
+                    )
+                    same_as[direction_b.point_a].add(direction_a.point_a)
+
+    for point, map_directions in hat_map.items():
+        for direction in map_directions:
+            for same_point in same_as[point]:
+                new_hat_map[same_point].add(direction)
+
+            point_a = direction.point_a
+            if point_a is not None:
+                for same_point in same_as[point_a]:
+                    new_hat_map[point].add(
+                        MapDirection(
+                            direction.direction,
+                            direction.x,
+                            direction.y,
+                            same_point,
+                            direction.point_b
+                        )
+                    )
+
+            point_b = direction.point_b
+            if point_b is not None:
+                for same_point in same_as[point_b]:
+                    new_hat_map[point].add(
+                        MapDirection(
+                            direction.direction,
+                            direction.x,
+                            direction.y,
+                            direction.point_a,
+                            same_point
+                        )
                     )
 
     return new_hat_map

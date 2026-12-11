@@ -1,0 +1,356 @@
+from dataclasses import dataclass
+from enum import Enum
+import re
+
+
+class Coordinate(Enum):
+    X = 0
+    Y = 1
+
+
+@dataclass
+class HatCoordinate():
+    relative_coordinate: Coordinate
+    coordinate: set[int]
+    relative_points: set[tuple[str, int]]
+    mid_point_pairs: set[tuple[str, str]]
+    extension_points: set[tuple[str, str]]
+
+
+@dataclass
+class HatInstruction():
+    same_points: list[str]
+    x: HatCoordinate
+    y: HatCoordinate
+
+
+def main():
+    with open("day_seven/input", encoding="utf-8") as f:
+        hat_text = f.read()
+
+    hat_map = _read_hat(hat_text)
+    for point, direction in hat_map.items():
+        x = direction.x
+        y = direction.y
+        if len(x.coordinate) > 1:
+            raise RuntimeError(
+                f"X for {point} can't be in two places at once: {direction.x.coordinate}"
+            )
+        if len(y.coordinate) > 1:
+            raise RuntimeError(
+                f"Y {point} can't be in two places at once: {direction.y.coordinate}"
+            )
+        # Get same points
+        for other_point, other_direction in hat_map.items():
+            if point == other_point:
+                continue
+            other_x = other_direction.x
+            other_y = other_direction.y
+
+            if (
+                len(x.coordinate & other_x.coordinate) > 0 or
+                len(x.extension_points & other_x.extension_points) > 0 or
+                len(x.mid_point_pairs & other_x.mid_point_pairs) > 0 or
+                len(x.relative_points & other_x.relative_points) > 0
+            ):
+                x.coordinate = x.coordinate | other_x.coordinate
+                other_x.coordinate = x.coordinate | other_x.coordinate
+
+                x.extension_points = x.extension_points | other_x.extension_points
+                other_x.extension_points = x.extension_points | other_x.extension_points
+
+                x.mid_point_pairs = x.mid_point_pairs | other_x.mid_point_pairs
+                other_x.mid_point_pairs = x.mid_point_pairs | other_x.mid_point_pairs
+
+                x.relative_points = x.relative_points | other_x.relative_points
+                other_x.relative_points = x.relative_points | other_x.relative_points
+
+            if (
+                len(y.coordinate & other_y.coordinate) > 0 or
+                len(y.extension_points & other_y.extension_points) > 0 or
+                len(y.mid_point_pairs & other_y.mid_point_pairs) > 0 or
+                len(y.relative_points & other_y.relative_points) > 0
+            ):
+                y.coordinate = y.coordinate | other_y.coordinate
+                other_y.coordinate = y.coordinate | other_y.coordinate
+
+                y.extension_points = y.extension_points | other_y.extension_points
+                other_y.extension_points = y.extension_points | other_y.extension_points
+
+                y.mid_point_pairs = y.mid_point_pairs | other_y.mid_point_pairs
+                other_y.mid_point_pairs = y.mid_point_pairs | other_y.mid_point_pairs
+
+                y.relative_points = y.relative_points | other_y.relative_points
+                other_y.relative_points = y.relative_points | other_y.relative_points
+
+            if len(x.coordinate) == 1 and len(other_x.coordinate) == 1:
+                x_coordinate = list(x.coordinate)[0]
+                other_x_coordinate = list(other_x.coordinate)[0]
+
+                x.relative_points.add(
+                    (other_point, x_coordinate - other_x_coordinate)
+                )
+                other_x.relative_points.add(
+                    (point, other_x_coordinate - x_coordinate)
+                )
+
+            if len(y.coordinate) == 1 and len(other_y.coordinate) == 1:
+                y_coordinate = list(y.coordinate)[0]
+                other_y_coordinate = list(other_y.coordinate)[0]
+
+                y.relative_points.add(
+                    (other_point, y_coordinate - other_y_coordinate)
+                )
+                other_y.relative_points.add(
+                    (point, other_y_coordinate - y_coordinate)
+                )
+
+
+    for point, direction in hat_map.items():
+        x = direction.x
+        y = direction.y
+        if len(x.coordinate) > 1:
+            raise RuntimeError(
+                f"X for {point} can't be in two places at once: {direction.x.coordinate}"
+            )
+        if len(y.coordinate) > 1:
+            raise RuntimeError(
+                f"Y {point} can't be in two places at once: {direction.y.coordinate}"
+            )
+
+        # Derive point
+        # Relative
+        x_relatives_to_add: set[int] = set()
+        for relative_point, offset in x.relative_points:
+            relative_instruction = hat_map[relative_point]
+            relative_x = relative_instruction.x
+            if len(relative_x.coordinate) == 1:
+                x.coordinate.add(list(relative_x.coordinate)[0] + offset)
+
+            if len(relative_x.relative_points) > 0:
+                for other_relative_point, other_offset in relative_x.relative_points:
+                    x_relatives_to_add.add(
+                        (other_relative_point, offset + other_offset)
+                    )
+
+            if offset == 0:
+                x_relatives_to_add = x_relatives_to_add | relative_x.relative_points
+
+                x.coordinate = x.coordinate | relative_x.coordinate
+                x.mid_point_pairs = x.mid_point_pairs | relative_x.mid_point_pairs
+                x.extension_points = x.extension_points | relative_x.extension_points
+
+        x.relative_points = x.relative_points | x_relatives_to_add
+
+        y_relatives_to_add: set[int] = set()
+        for relative_point, offset in y.relative_points:
+            relative_instruction = hat_map[relative_point]
+            relative_y = relative_instruction.y
+            if len(relative_y.coordinate) == 1:
+                y.coordinate.add(list(relative_y.coordinate)[0] + offset)
+
+            if len(relative_y.relative_points) > 0:
+                for other_relative_point, other_offset in relative_y.relative_points:
+                    y_relatives_to_add.add(
+                        (other_relative_point, offset + other_offset)
+                    )
+
+            if offset == 0:
+                y_relatives_to_add = y_relatives_to_add | relative_y.relative_points
+
+                y.coordinate = y.coordinate | relative_y.coordinate
+                y.mid_point_pairs = y.mid_point_pairs | relative_y.mid_point_pairs
+                y.extension_points = y.extension_points | relative_y.extension_points
+
+        y.relative_points = y.relative_points | y_relatives_to_add
+
+        # Midpoint
+
+    for point, direction in hat_map.items():
+        print(point)
+        print(direction.x)
+        print(direction.y)
+
+
+def _read_hat(hat_text: str):
+
+    hat_map: dict[str, HatInstruction] = {}
+    for instruction in hat_text.split('\n'):
+        result = re.match(
+            r"^([A-Z]+) is at ([0-9]+),([0-9]+)$",
+            instruction
+        )
+        if result:
+            point = result.group(1)
+            x_coordinate = int(result.group(2))
+            y_coordinate = int(result.group(3))
+            if point not in hat_map:
+                hat_map[point] = HatInstruction(
+                    same_points=[],
+                    x=HatCoordinate(
+                        Coordinate.X,
+                        {x_coordinate},
+                        set(),
+                        set(),
+                        set(),
+                    ),
+                    y=HatCoordinate(
+                        Coordinate.Y,
+                        {y_coordinate},
+                        set(),
+                        set(),
+                        set(),
+                    ),
+                )
+            else:
+                hat_map[point].x.coordinate.add(x_coordinate)
+                hat_map[point].y.coordinate.add(y_coordinate)
+
+        result = re.match(
+            r"^([A-Z]+) is ([+-][0-9]+),([+-][0-9]+) from ([A-Z]+)$",
+            instruction
+        )
+        if result:
+            point = result.group(1)
+            x_offset = int(result.group(2))
+            y_offset = int(result.group(3))
+            relative_point = result.group(4)
+
+            if point not in hat_map:
+                hat_map[point] = HatInstruction(
+                    same_points=[],
+                    x=HatCoordinate(
+                        Coordinate.X,
+                        set(),
+                        {(relative_point, x_offset)},
+                        set(),
+                        set(),
+                    ),
+                    y=HatCoordinate(
+                        Coordinate.Y,
+                        set(),
+                        {(relative_point, y_offset)},
+                        set(),
+                        set(),
+                    ),
+                )
+            else:
+                hat_map[point].x.relative_points.add(
+                    (relative_point, x_offset))
+                hat_map[point].y.relative_points.add(
+                    (relative_point, y_offset))
+
+            if relative_point not in hat_map:
+                hat_map[relative_point] = HatInstruction(
+                    same_points=[],
+                    x=HatCoordinate(
+                        Coordinate.X,
+                        set(),
+                        {(point, -x_offset)},
+                        set(),
+                        set(),
+                    ),
+                    y=HatCoordinate(
+                        Coordinate.Y,
+                        set(),
+                        {(point, -y_offset)},
+                        set(),
+                        set(),
+                    ),
+                )
+            else:
+                hat_map[relative_point].x.relative_points.add(
+                    (point, -x_offset)
+                )
+                hat_map[relative_point].y.relative_points.add(
+                    (point, -y_offset)
+                )
+
+        result = re.match(
+            r"^([A-Z]+) is between ([A-Z]+) and ([A-Z]+)$",
+            instruction
+        )
+        if result:
+            point = result.group(1)
+            point_a = result.group(2)
+            point_b = result.group(3)
+            if point not in hat_map:
+                hat_map[point] = HatInstruction(
+                    same_points=[],
+                    x=HatCoordinate(
+                        Coordinate.X,
+                        set(),
+                        set(),
+                        {
+                            (point_a, point_b),
+                            (point_b, point_a)
+                        },
+                        set(),
+                    ),
+                    y=HatCoordinate(
+                        Coordinate.Y,
+                        set(),
+                        set(),
+                        {
+                            (point_a, point_b),
+                            (point_b, point_a)
+                        },
+                        set(),
+                    ),
+                )
+            else:
+                hat_map[point].x.mid_point_pairs.add((point_a, point_b))
+                hat_map[point].x.mid_point_pairs.add((point_b, point_a))
+
+                hat_map[point].y.mid_point_pairs.add((point_a, point_b))
+                hat_map[point].y.mid_point_pairs.add((point_b, point_a))
+
+            if point_a not in hat_map:
+                hat_map[point_a] = HatInstruction(
+                    same_points=[],
+                    x=HatCoordinate(
+                        Coordinate.X,
+                        set(),
+                        set(),
+                        set(),
+                        {(point, point_b)},
+                    ),
+                    y=HatCoordinate(
+                        Coordinate.Y,
+                        set(),
+                        set(),
+                        set(),
+                        {(point, point_b)},
+                    ),
+                )
+            else:
+                hat_map[point_a].x.extension_points.add((point, point_b))
+                hat_map[point_a].y.extension_points.add((point, point_b))
+
+            if point_b not in hat_map:
+                hat_map[point_b] = HatInstruction(
+                    same_points=[],
+                    x=HatCoordinate(
+                        Coordinate.X,
+                        set(),
+                        set(),
+                        set(),
+                        {(point, point_a)},
+                    ),
+                    y=HatCoordinate(
+                        Coordinate.Y,
+                        set(),
+                        set(),
+                        set(),
+                        {(point, point_a)},
+                    ),
+                )
+            else:
+                hat_map[point_b].x.extension_points.add((point, point_a))
+                hat_map[point_b].y.extension_points.add((point, point_a))
+
+    return hat_map
+
+
+if __name__ == "__main__":
+    main()
